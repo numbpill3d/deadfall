@@ -1,0 +1,12 @@
+# local state and installed tools (install.sh recreates them)
+bin/
+data/
+wordlists/
+.venv/
+.uv-tools/
+.impeccable/
+__pycache__/
+*.pyc
+*.db
+*.db-*
+locks/

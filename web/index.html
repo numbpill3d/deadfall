@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEADFALL</title>
+<style>
+:root{--bg:#0a0a0a;--panel:#101010;--line:#2a2a2a;--hot:#f4f4f4;--ink:#c4c4c4;--dim:#8f8f8f;--amber:#c4c4c4;--cyan:#a3a3a3}
+*{box-sizing:border-box;scrollbar-color:var(--line) var(--bg);scrollbar-width:thin}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:12px/1.45 ui-monospace,"JetBrains Mono","DejaVu Sans Mono",monospace}
+#app{display:grid;grid-template-rows:auto auto 1fr;gap:6px;height:100%;padding:6px;min-width:280px}
+header{display:flex;gap:14px;align-items:baseline;border:1px solid var(--line);padding:4px 8px;flex-wrap:wrap}
+h1{font-size:13px;letter-spacing:.42em;color:var(--hot);margin:0;font-weight:700}.dim{color:var(--dim)}
+section{border:1px solid var(--line);background:var(--panel);min-height:0;overflow:auto;position:relative;padding:17px 6px 5px}
+section>h2{position:absolute;top:0;left:6px;margin:0;font-size:11px;font-weight:700;color:var(--dim);letter-spacing:.14em}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px;min-height:0}.col{display:grid;gap:6px;min-height:0;grid-template-rows:1fr 1fr}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:0 6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}th{color:var(--dim);font-weight:400}
+.critical{background:var(--hot);color:#000;padding:0 3px;font-weight:700}.high{color:var(--hot);font-weight:700}.medium{color:var(--amber)}.low{color:var(--cyan)}.info{color:var(--dim)}
+.ARMED{color:var(--hot);font-weight:700}.CODE{color:var(--cyan)}.UNARMED{color:var(--dim)}.STALE{color:var(--amber);font-weight:700}.BLOCKED{color:#fff;font-weight:700;text-decoration:underline}
+.delta{color:var(--hot)}.warn{color:var(--amber)}.error{color:#fff;font-weight:700}.err{color:var(--amber)}
+@media(max-width:640px){.grid{grid-template-columns:1fr}#app{height:auto}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>DEADFALL</h1><span id="sum" class="dim">connecting</span></header>
+<section style="max-height:32vh"><h2>TARGETS</h2><table id="engs"></table></section>
+<div class="grid">
+<section><h2>FINDINGS</h2><table id="finds"></table></section>
+<div class="col"><section><h2>HEATMAP</h2><table id="heat"></table></section><section><h2>DELTAS</h2><table id="ev"></table></section></div>
+</div>
+</div>
+<script>/*SNAPSHOT*/</script>
+<script>
+const $=s=>document.querySelector(s);
+const cell=(v,c)=>{const t=document.createElement('td');t.textContent=v??'';t.title=String(v??'');if(c)t.className=c;return t};
+const rows=(el,head,data,fn)=>{const f=document.createDocumentFragment();const h=document.createElement('tr');head.forEach(x=>{const th=document.createElement('th');th.textContent=x;h.append(th)});f.append(h);data.forEach(d=>{const r=document.createElement('tr');r.append(...fn(d));f.append(r)});el.replaceChildren(f)};
+const ago=t=>{const d=Math.max(0,Date.now()/1000-t);return d>86400?(d/86400|0)+'d':d>3600?(d/3600|0)+'h':d>60?(d/60|0)+'m':(d|0)+'s'};
+function paint(s){
+ const live=s.engagements.filter(e=>e.run&&e.run.status==='running').length,un=s.engagements.reduce((a,e)=>a+e.untriaged,0);
+ const d=s.discover||{};$('#sum').textContent=`${s.engagements.length} targets · ${live} running · ${un} untriaged`+(d.alert?` · ${d.new_matches||0} new program matches`:'')+` · ${new Date(s.ts*1000).toLocaleTimeString()}`;
+ rows($('#engs'),['target','state','c/h/m/l','hosts','web','new 24h','run','ai'],s.engagements,e=>{const v=e.severity,c=e.counts,r=e.run,a=e.ai;return[cell(e.name),cell(e.posture,e.posture),cell(`${v.critical}/${v.high}/${v.medium}/${v.low}`),cell(c.host||0),cell(c.service||0),cell(e.deltas_24h,e.deltas_24h?'delta':'dim'),cell(r?(r.status==='running'?`${r.profile}: ${r.stage} ${r.progress}`:`${r.profile} ${r.status}`):'-'),cell(a?`${a.status} ${ago(a.ts)}`:'-','dim')]});
+ rows($('#finds'),['sev','status','title','target','age'],s.findings.slice(0,60),f=>[cell(f.severity,f.severity),cell(f.status),cell(f.title),cell(f.target),cell(ago(f.first_seen),'dim')]);
+ rows($('#heat'),['heat','kind','st','asset'],s.surface.slice(0,40),a=>[cell(a.heat,a.heat>=50?'high':a.heat>=25?'medium':'dim'),cell(a.kind,'dim'),cell(a.status??'-'),cell(a.value)]);
+ rows($('#ev'),['age','event'],s.events.slice(0,40),e=>[cell(ago(e.ts),'dim'),cell(e.msg,e.level)]);
+}
+async function tick(){try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw 0;paint(await r.json())}catch{$('#sum').textContent='daemon offline: systemctl --user start deadfall-web';$('#sum').className='err';return}$('#sum').className='dim'}
+if(window.DEADFALL_SNAPSHOT)paint(window.DEADFALL_SNAPSHOT);else{tick();setInterval(tick,4000)}
+</script>
+</body>
+</html>

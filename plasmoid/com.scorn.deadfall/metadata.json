@@ -1,0 +1,14 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [{ "Email": "", "Name": "Scorn" }],
+    "Category": "System Information",
+    "Description": "TUI-style bug bounty monitor for Deadfall",
+    "Icon": "security-medium",
+    "Id": "com.scorn.deadfall",
+    "License": "MIT",
+    "Name": "Deadfall Monitor",
+    "Version": "1.0.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

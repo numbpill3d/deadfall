@@ -1,0 +1,7 @@
+[Unit]
+Description=Deadfall passive refresh of armed, watch-enabled engagements
+
+[Service]
+Type=oneshot
+ExecStart=%h/deadfall/deadfall watch
+Nice=10

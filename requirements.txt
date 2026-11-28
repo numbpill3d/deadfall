@@ -1,0 +1,2 @@
+textual==8.2.8
+anthropic==2.13.0

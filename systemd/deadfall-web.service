@@ -1,0 +1,12 @@
+[Unit]
+Description=Deadfall local monitor API (loopback only)
+
+[Service]
+ExecStart=%h/deadfall/deadfall serve
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target
